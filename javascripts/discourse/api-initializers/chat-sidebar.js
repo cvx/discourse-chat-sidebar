@@ -58,16 +58,6 @@ export default apiInitializer((api) => {
         @service chatSidebar;
         @service events;
 
-        constructor() {
-          super(...arguments);
-
-          this.chatSidebar.observe().options({
-            stateCallback: this.onChatSidebarState.bind(this),
-          });
-
-          this.appEvents.on("chat:toggle-close", this, this.closeSidebarDrawer);
-        }
-
         willDestroy() {
           super.willDestroy(...arguments);
 
@@ -80,9 +70,31 @@ export default apiInitializer((api) => {
           );
         }
 
+        // Classic drawer only.
+        didInsertElement() {
+          super.didInsertElement(...arguments);
+          this.setUpChatSidebar();
+        }
+
         _performCheckSize() {
+          // The Glimmer drawer has no didInsertElement, and `modifyClass` can't
+          // patch its constructor. It checks its size right after rendering.
+          this.setUpChatSidebar();
           super._performCheckSize(...arguments);
           this.chatSidebar.checkBreakpoint();
+        }
+
+        setUpChatSidebar() {
+          if (this.chatSidebarSetUp) {
+            return;
+          }
+          this.chatSidebarSetUp = true;
+
+          this.chatSidebar.observe().options({
+            stateCallback: this.onChatSidebarState.bind(this),
+          });
+
+          this.appEvents.on("chat:toggle-close", this, this.closeSidebarDrawer);
         }
 
         onChatSidebarState({ isBreakpointValid, shouldIgnoreRoute }) {
